@@ -64,12 +64,15 @@ pub async fn connection(
                 }
             } else {
                 if !matches!(controller.is_started(), Ok(true)) {
-                    let station_config = ModeConfig::Client(
-                        ClientConfig::default()
-                            .with_ssid(ssid.to_string())
-                            .with_password(pass.to_string()),
-                    );
-                    controller.set_config(&station_config).unwrap();
+                    let config = ClientConfig::default()
+                        .with_ssid(ssid.to_string())
+                        .with_password(pass.to_string());
+                    let config = if pass.is_empty() {
+                        config.with_auth_method(esp_radio::wifi::AuthMethod::None)
+                    } else {
+                        config.with_auth_method(esp_radio::wifi::AuthMethod::Wpa2Wpa3Personal)
+                    };
+                    controller.set_config(&ModeConfig::Client(config)).unwrap();
                     crate::defmt::info!("Starting wifi");
                     controller.start_async().await.unwrap();
                     crate::defmt::info!("Wifi started!");
